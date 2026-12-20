@@ -1,0 +1,25 @@
+{
+    "manifest_version":  3,
+    "name":  "My Scripts",
+    "version":  "1.0.0",
+    "description":  "Personal scripts synced via GitHub",
+    "permissions":  [
+                        "alarms",
+                        "storage"
+                    ],
+    "background":  {
+                       "service_worker":  "background.js"
+                   },
+    "content_scripts":  [
+                            {
+                                "matches":  [
+                                                "https://example.com/*"
+                                            ],
+                                "js":  [
+                                           "scripts/example.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "ISOLATED"
+                            }
+                        ]
+}
