@@ -1,3 +1,1 @@
-// @match https://example.com/*
-// @world ISOLATED
-console.log('My extension script is running on example.com');
+console.log('My extension script v2 is running on example.com');
