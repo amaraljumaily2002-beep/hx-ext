@@ -34,6 +34,9 @@
             emit({ op: 'xhr', id: m.id, res: res || { error: 'network' } });
           } catch (e) { emit({ op: 'xhr', id: m.id, res: { error: 'network' } }); }
           break;
+        case 'wa':
+          chrome.runtime.sendMessage({ type: 'wa', create: !!m.create }).catch(() => {});
+          break;
         case 'tab':
           chrome.runtime.sendMessage({ type: 'tab', url: m.url, opts: m.opts || {} }).catch(() => {});
           break;
