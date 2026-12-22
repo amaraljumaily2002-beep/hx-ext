@@ -72,6 +72,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     doXhr(msg.req).then(sendResponse);
     return true;
   }
+  if (msg.type === 'wa') {
+    chrome.tabs.query({ url: 'https://web.whatsapp.com/*' }).then(async tabs => {
+      const t = tabs.find(x => x.windowId === sender.tab.windowId) || tabs[0];
+      if (t) {
+        await chrome.tabs.update(t.id, { active: true });
+        await chrome.windows.update(t.windowId, { focused: true });
+      } else if (msg.create) await chrome.tabs.create({ url: 'https://web.whatsapp.com/' });
+    }).catch(() => {});
+    sendResponse({ ok: true });
+    return;
+  }
   if (msg.type === 'tab') {
     try {
       const u = new URL(msg.url);
