@@ -47,7 +47,7 @@
                                                 "https://web.whatsapp.com/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js"
+                                           "core/shim.main.js"
                                        ],
                                 "run_at":  "document_start",
                                 "world":  "MAIN"
@@ -69,7 +69,7 @@
                                                 "https://admin.hi-express.co/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/agent-complaints.js"
                                        ],
                                 "run_at":  "document_idle",
@@ -80,7 +80,7 @@
                                                 "https://admin.hi-express.co/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/call.js"
                                        ],
                                 "run_at":  "document_start",
@@ -91,7 +91,7 @@
                                                 "https://admin.hi-express.co/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/copy.js"
                                        ],
                                 "run_at":  "document_idle",
@@ -103,7 +103,7 @@
                                                 "https://web.whatsapp.com/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/example.js"
                                        ],
                                 "run_at":  "document_idle",
@@ -125,7 +125,7 @@
                                                 "https://admin.hi-express.co/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/hx-paste-image.js"
                                        ],
                                 "run_at":  "document_idle",
@@ -137,7 +137,7 @@
                                                 "https://web.whatsapp.com/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/hx-phone-icons.js"
                                        ],
                                 "run_at":  "document_idle",
@@ -148,7 +148,7 @@
                                                 "https://admin.hi-express.co/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/hx-recorder.js"
                                        ],
                                 "run_at":  "document_idle",
@@ -160,7 +160,7 @@
                                                 "https://web.whatsapp.com/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/hx-whatsapp.js"
                                        ],
                                 "run_at":  "document_idle",
@@ -171,7 +171,7 @@
                                                 "https://admin.hi-express.co/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/notify-bg.js"
                                        ],
                                 "run_at":  "document_start",
@@ -182,7 +182,7 @@
                                                 "https://admin.hi-express.co/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/ocr.js"
                                        ],
                                 "run_at":  "document_idle",
@@ -205,7 +205,7 @@
                                                 "https://admin.hi-express.co/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/paste.js"
                                        ],
                                 "run_at":  "document_start",
@@ -216,7 +216,7 @@
                                                 "https://admin.hi-express.co/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/reject-logger.js"
                                        ],
                                 "run_at":  "document_idle",
@@ -227,7 +227,7 @@
                                                 "https://admin.hi-express.co/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/ticket.js"
                                        ],
                                 "run_at":  "document_idle",
@@ -238,7 +238,7 @@
                                                 "https://admin.hi-express.co/*"
                                             ],
                                 "js":  [
-                                           "core/shim.js",
+                                           "core/shim.main.js",
                                            "scripts/ticketTab.js"
                                        ],
                                 "run_at":  "document_start",
