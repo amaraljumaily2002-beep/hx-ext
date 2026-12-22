@@ -1,6 +1,7 @@
 // @description مسجّل مؤقت لطلبات النظام (POST/PUT/PATCH/DELETE): Alt+Shift+R ينسخ آخر الطلبات لإرسالها للمطوّر
 // @match https://admin.hi-express.co/*
 // @run-at document-idle
+// @disabled
 (function () {
   'use strict';
   if (window.__hxRecorder) return;

@@ -145,17 +145,6 @@
                             },
                             {
                                 "matches":  [
-                                                "https://admin.hi-express.co/*"
-                                            ],
-                                "js":  [
-                                           "core/shim.main.js",
-                                           "scripts/hx-recorder.js"
-                                       ],
-                                "run_at":  "document_idle",
-                                "world":  "MAIN"
-                            },
-                            {
-                                "matches":  [
                                                 "https://admin.hi-express.co/*",
                                                 "https://web.whatsapp.com/*"
                                             ],
