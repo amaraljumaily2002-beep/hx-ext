@@ -5,7 +5,7 @@
 /* HX_OK */
 (function () {
   'use strict';
-  console.log('[HX-WA] build 7');
+  console.log('[HX-WA] build 8');
 
   if (location.host === 'web.whatsapp.com') { hxWhatsApp(); return; }
 
@@ -255,9 +255,10 @@
 
       const group = waMap()[ck(client)] || '';
       GM_setValue(WA_JOB_KEY, { id: Date.now() + '-' + bgh, client, group, text, img, bgh, ts: Date.now() });
+      if (window.HX_focusWhatsApp) HX_focusWhatsApp(true);
 
       const alive = Date.now() - GM_getValue(WA_ALIVE_KEY, 0) < 6000;
-      if (alive) toast('أُرسل إلى تبويب واتساب، انتقل إليه ← ' + (group || client));
+      if (alive) toast('أُرسل إلى تبويب واتساب ← ' + (group || client));
       else toast('لا يوجد تبويب واتساب نشط.\nحدّث (F5) تبويب واتساب المفتوح وسيُنفَّذ تلقائيًا', false);
     } catch (e) { log(e); toast(errMsg(e), false); }
     finally { sending = false; }
@@ -305,8 +306,9 @@
       try { GM_setClipboard(text); } catch (e) { log('النسخ:', e.message); }
       const key = R.key(name), group = waMap()[key] || '';
       GM_setValue(WA_JOB_KEY, { id: Date.now() + '-' + code, client: name, key, group, text, img: null, bgh: code, ts: Date.now() });
+      if (window.HX_focusWhatsApp) HX_focusWhatsApp(true);
       const alive = Date.now() - GM_getValue(WA_ALIVE_KEY, 0) < 6000;
-      if (alive) toast('نُسخ وأُرسل إلى تبويب واتساب، انتقل إليه ← ' + (group || name));
+      if (alive) toast('نُسخ وأُرسل إلى تبويب واتساب ← ' + (group || name));
       else toast('نُسخت المعلومات، لكن لا يوجد تبويب واتساب نشط.\nحدّث (F5) تبويب واتساب وسيُنفَّذ تلقائيًا', false);
     } catch (e) { log(e); toast(errMsg(e), false); }
     finally { sending = false; }
@@ -390,7 +392,7 @@
     const visible = el => !!(el && el.getClientRects().length);
     let busy = false, lastId = null;
 
-    setTimeout(() => toast('HX-WA build 7 ✓', true, 2500), 1500);
+    setTimeout(() => toast('HX-WA build 8 ✓', true, 2500), 1500);
     setInterval(() => GM_setValue(ALIVE, Date.now()), 2000);
     GM_setValue(ALIVE, Date.now());
 
