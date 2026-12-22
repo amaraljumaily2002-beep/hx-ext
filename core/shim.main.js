@@ -106,6 +106,8 @@
   };
   W.GM_registerMenuCommand = () => 0;
   W.unsafeWindow = W;
+  // الانتقال إلى تبويب واتساب (create: يفتحه إن لم يكن مفتوحاً)
+  W.HX_focusWhatsApp = create => send({ op: 'wa', create: !!create });
   W.HX = { on: () => true };
 
   // ===== الاستقبال من الجسر =====
