@@ -334,7 +334,7 @@
   function ticketsPanel(order, opts) {
     opts = opts || {};
     const root = h('div', { style: 'direction:rtl;text-align:right;font:13px Tahoma,sans-serif;color:#212529' });
-    const ctx = { open: {}, drafts: {}, showForm: false, depts: [], centerDeptId: null };
+    const ctx = { open: {}, drafts: {}, showForm: false, expanded: false, depts: [], centerDeptId: null };
     ['keydown', 'keyup', 'keypress'].forEach(n => root.addEventListener(n, e => e.stopPropagation()));
     async function load() {
       if (!root.firstChild) root.appendChild(h('div', { style: 'color:#868e96' }, '🎫 جارٍ فحص التذاكر...'));
@@ -358,13 +358,29 @@
       const counts = {};
       list.forEach(t => { const s = norm(t.ticket_status); counts[s] = (counts[s] || 0) + 1; });
       root.textContent = '';
-      root.appendChild(h('div', { style: 'display:flex;flex-wrap:wrap;align-items:center;gap:6px' },
-        h('b', { style: 'font-size:14px' }, list.length ? '🎫 تذاكر الطلب: ' + list.length : '🎫 لا توجد تذاكر على هذا الطلب'),
+      // سطر مختصر دائماً: العدد وأحدث تذكرة. التفاصيل لا تظهر إلا بضغط السهم
+      const latest = list.slice().sort((a, b) => b.id - a.id)[0];
+      const toggle = () => { ctx.expanded = !ctx.expanded; draw(tickets, center); };
+      const head = h('div', { style: 'display:flex;align-items:center;gap:8px' },
+        h('button', { type: 'button', style: 'flex:1;min-width:0;display:flex;align-items:center;gap:8px;cursor:pointer;border:0;background:none;padding:2px 0;font:13px Tahoma,sans-serif;color:#212529;text-align:right',
+          onclick: e => { e.preventDefault(); e.stopPropagation(); toggle(); } },
+          h('b', { style: 'font-size:14px;white-space:nowrap' }, (ctx.expanded ? '▼ ' : '◀ ') + (list.length ? '🎫 التذاكر (' + list.length + ')' : '🎫 لا توجد تذاكر')),
+          latest ? chip(norm(latest.ticket_status) || 'غير معروف', '#fff', statusStyle(latest.ticket_status)[0]) : null),
+        opts.extra || []);
+      root.appendChild(head);
+      if (latest) {
+        const last = (latest.comments || []).slice(-1)[0];
+        const note = norm(latest.description) || norm(last && last.comment) || 'لا توجد ملاحظة';
+        root.appendChild(h('div', { title: note, style: 'font-size:12px;color:#495057;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' },
+          'أحدث تذكرة #' + latest.id + ' • ' + norm(latest.created_at) + ' • ' + note));
+      }
+      if (!ctx.expanded) return;
+      root.appendChild(h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px' },
         Object.keys(counts).map(s => { const c = statusStyle(s); return chip(c[2] + ' ' + s + ': ' + counts[s], c[0], c[1]); })));
       root.appendChild(h('div', { style: 'color:#868e96;font-size:12px;margin:3px 0' }, 'مركز الطلب: ' + (center || 'غير معروف')));
       root.appendChild(h('div', {},
         btn(ctx.showForm ? '✖ إلغاء التذكرة الجديدة' : '➕ تذكرة جديدة', '#0ca678', async () => { ctx.showForm = !ctx.showForm; draw(tickets, center); }),
-        btn('🔄 تحديث', '#868e96', load), (opts.extra || [])));
+        btn('🔄 تحديث', '#868e96', load)));
       if (ctx.showForm) root.appendChild(newTicketForm(ctx, order, opts.defaults || {}, list.some(isOpen)));
       if (!list.length) return;
       if (!list.some(t => t.id === ctx.sel)) ctx.sel = list[0].id;
