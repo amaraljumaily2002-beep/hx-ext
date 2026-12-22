@@ -244,7 +244,8 @@
       acked = true;
       clearTimeout(timer);
       GM_removeValueChangeListener(lid);
-      toast('أُرسل الرقم إلى تبويب واتساب، انتقل إليه');
+      if (window.HX_focusWhatsApp) HX_focusWhatsApp(false);
+      toast('أُرسل الرقم إلى تبويب واتساب');
     });
     GM_setValue(JOB, { id, phone, ts: Date.now() });
 
