@@ -23,7 +23,7 @@
   function ensureBox(dlg) {
     let box = dlg.querySelector('#' + BOX_ID);
     if (box) return box;
-    box = X().h('div', { id: BOX_ID, style: 'margin:6px 16px;max-height:48vh;overflow:auto;flex-shrink:0;padding:8px 10px;border:1px solid #dee2e6;border-radius:8px;background:#f8f9fa;direction:rtl;font:13px Tahoma,sans-serif;color:#222;text-align:right' });
+    box = X().h('div', { id: BOX_ID, style: 'margin:6px 16px;max-height:40vh;overflow:auto;flex-shrink:0;padding:8px 10px;border:1px solid #dee2e6;border-radius:8px;background:#f8f9fa;direction:rtl;font:13px Tahoma,sans-serif;color:#222;text-align:right' });
     const bar = dlg.querySelector('[data-hx-bar]');
     if (bar) bar.insertAdjacentElement('afterend', box);
     else {
