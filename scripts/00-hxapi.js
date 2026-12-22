@@ -198,6 +198,7 @@
   const STYLE = {
     'جديد': ['#1971c2', '#e7f5ff', '🆕'],
     'جاري المعالجة': ['#e8590c', '#fff4e6', '⏳'],
+    'قيد المراجعة': ['#e8590c', '#fff4e6', '⏳'],
     'تم الانجاز': ['#2b8a3e', '#ebfbee', '✅']
   };
   const statusStyle = s => STYLE[norm(s).replace(/[أإآ]/g, 'ا')] || ['#495057', '#f1f3f5', '📁'];
@@ -291,6 +292,7 @@
       h('summary', { style: 'cursor:pointer;padding:8px 10px;background:' + bg },
         h('b', {}, 'تذكرة ' + ctx.index + ' من ' + ctx.total + '  •  #' + t.id + '  '),
         chip(icon + ' ' + (st || 'غير معروف'), '#fff', color),
+        h('span', { style: 'float:left;color:' + color + ';font-size:12px;font-weight:bold' }, '👁 عرض / إخفاء المحتوى'),
         h('div', { style: 'margin-top:3px;font-weight:bold' }, norm(t.title) || norm(t.ticket_category_name)),
         h('div', { style: 'color:#666;font-size:12px' }, norm(t.ticket_category_name) + ' • القسم: ' + (norm(t.current_department_name) || 'غير معروف') + ' • ' + norm(t.created_at))),
       h('div', { style: 'padding:8px 10px' },
@@ -303,7 +305,7 @@
         h('div', { style: 'margin-top:8px;padding-top:6px;border-top:1px dashed #ced4da' },
           h('div', { style: 'font-size:12px;color:#495057' }, 'تحويل للمركز وجعل التذكرة جديد (مع التعليق إن كتبته):'),
           dept, btn('📨 تحويل للمركز + جديد', '#1971c2', () => steps(true, false)))));
-    d.open = ctx.open[t.id] !== undefined ? ctx.open[t.id] : (ctx.index === 1);
+    d.open = !!ctx.open[t.id];   // مغلقة دائماً حتى يضغط الموظف
     d.addEventListener('toggle', () => { ctx.open[t.id] = d.open; });
     return d;
   }
@@ -364,7 +366,20 @@
         btn(ctx.showForm ? '✖ إلغاء التذكرة الجديدة' : '➕ تذكرة جديدة', '#0ca678', async () => { ctx.showForm = !ctx.showForm; draw(tickets, center); }),
         btn('🔄 تحديث', '#868e96', load), (opts.extra || [])));
       if (ctx.showForm) root.appendChild(newTicketForm(ctx, order, opts.defaults || {}, list.some(isOpen)));
-      list.forEach((t, i) => root.appendChild(ticketCard(t, Object.assign(Object.create(ctx), { index: i + 1, total: list.length, reload: load }))));
+      if (!list.length) return;
+      if (!list.some(t => t.id === ctx.sel)) ctx.sel = list[0].id;
+      // بطاقات التنقل بين التذاكر
+      if (list.length > 1) root.appendChild(h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:8px' }, list.map(t => {
+        const st = norm(t.ticket_status), c = statusStyle(st), on = t.id === ctx.sel;
+        return h('button', {
+          type: 'button',
+          style: 'flex:1 1 105px;cursor:pointer;padding:8px 6px;border-radius:10px;font:13px Tahoma,sans-serif;color:' + c[0] + ';background:' + c[1] +
+            ';border:2px solid ' + (on ? c[0] : c[0] + '40') + (on ? ';box-shadow:0 3px 10px ' + c[0] + '55' : ''),
+          onclick: e => { e.preventDefault(); e.stopPropagation(); ctx.sel = t.id; ctx.open[t.id] = true; draw(tickets, center); }
+        }, h('div', { style: 'font-weight:bold;margin-bottom:4px' }, 'تذكرة #' + t.id), chip(st || 'غير معروف', '#fff', c[0]));
+      })));
+      const i = list.findIndex(t => t.id === ctx.sel);
+      root.appendChild(ticketCard(list[i], Object.assign(Object.create(ctx), { index: i + 1, total: list.length, reload: load })));
     }
     ctx.reload = load;
     load();
