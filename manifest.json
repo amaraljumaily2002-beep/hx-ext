@@ -1,25 +1,214 @@
 {
     "manifest_version":  3,
-    "name":  "My Scripts",
-    "version":  "1.0.0",
-    "description":  "Personal scripts synced via GitHub",
+    "name":  "Al-Jumaily",
+    "version":  "3.0.0",
+    "description":  "Hi-Express tools synced via GitHub",
+    "minimum_chrome_version":  "111",
     "permissions":  [
                         "alarms",
-                        "storage"
+                        "storage",
+                        "unlimitedStorage"
                     ],
+    "host_permissions":  [
+                             "\u003call_urls\u003e"
+                         ],
+    "icons":  {
+                  "16":  "icons/icon16.png",
+                  "32":  "icons/icon32.png",
+                  "48":  "icons/icon48.png",
+                  "128":  "icons/icon128.png"
+              },
+    "action":  {
+                   "default_title":  "Al-Jumaily",
+                   "default_icon":  {
+                                        "16":  "icons/icon16.png",
+                                        "32":  "icons/icon32.png"
+                                    }
+               },
     "background":  {
                        "service_worker":  "background.js"
                    },
     "content_scripts":  [
                             {
                                 "matches":  [
-                                                "\u003call_urls\u003e"
+                                                "https://admin.hi-express.co/*",
+                                                "https://web.whatsapp.com/*"
                                             ],
                                 "js":  [
+                                           "core/bridge.js",
+                                           "core/shim.js"
+                                       ],
+                                "run_at":  "document_start",
+                                "world":  "ISOLATED"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*",
+                                                "https://web.whatsapp.com/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js"
+                                       ],
+                                "run_at":  "document_start",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/agent-complaints.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/call.js"
+                                       ],
+                                "run_at":  "document_start",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/copy.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*",
+                                                "https://web.whatsapp.com/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
                                            "scripts/example.js"
                                        ],
                                 "run_at":  "document_idle",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/hx-paste-image.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*",
+                                                "https://web.whatsapp.com/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/hx-phone-icons.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*",
+                                                "https://web.whatsapp.com/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/hx-whatsapp.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/notify-bg.js"
+                                       ],
+                                "run_at":  "document_start",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/ocr.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*",
+                                                "https://web.whatsapp.com/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/order-check.js"
+                                       ],
+                                "run_at":  "document_idle",
                                 "world":  "ISOLATED"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/paste.js"
+                                       ],
+                                "run_at":  "document_start",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/reject-logger.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/ticket.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/ticketTab.js"
+                                       ],
+                                "run_at":  "document_start",
+                                "world":  "MAIN"
                             }
                         ]
 }
