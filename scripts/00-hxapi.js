@@ -171,7 +171,9 @@
       no.onclick = () => close(null);
       ['keydown', 'keyup', 'keypress'].forEach(t => ov.addEventListener(t, e => { if (t === 'keydown' && e.key === 'Escape') close(null); e.stopPropagation(); }));
       ov.addEventListener('mousedown', e => { if (e.target === ov) close(null); });
-      document.body.appendChild(ov);
+      // داخل نافذة الموقع إن وُجدت، حتى لا تسحب النافذة المؤشر من مربع الكتابة
+      const dlg = document.querySelector('[role="dialog"]');
+      ((dlg && dlg.closest('[role="presentation"]')) || document.body).appendChild(ov);
       setTimeout(() => ta.focus(), 50);
     });
   }
@@ -190,19 +192,186 @@
     });
   }
 
-  // آخر 10 تعليقات لتذكرة
-  function commentsBox(t) {
-    const list = (t.comments || []).slice(-10);
-    const box = h('div', { style: 'max-height:170px;overflow:auto;background:#fff;border:1px solid #eee;padding:4px;margin:4px 0' });
-    if (!list.length) box.appendChild(h('div', { style: 'color:#777' }, 'لا توجد تعليقات'));
-    list.forEach(c => box.appendChild(h('div', { style: 'border-bottom:1px solid #eee;padding:4px 0;font-size:13px' },
-      h('div', { style: 'color:#666;font-size:12px' }, ((c.is_private || c.is_driver_private) ? '🔒 ' : '') + norm(c.created_by) + ' • ' + norm(c.created_at)),
-      h('div', { style: 'white-space:pre-wrap' }, String(c.comment || '')))));
+  // ===== لوحة التذاكر المشتركة (التدقيق + فحص الطلب بواتساب) =====
+  const URGENT_CAT = 16, ISSUE_CAT = 11;
+  const FOLLOWUP = { 'مركز كردستان': 'مركز كردستان - المتابعة', 'مركز بغداد': 'قسم المتابعة' };
+  const STYLE = {
+    'جديد': ['#1971c2', '#e7f5ff', '🆕'],
+    'جاري المعالجة': ['#e8590c', '#fff4e6', '⏳'],
+    'تم الانجاز': ['#2b8a3e', '#ebfbee', '✅']
+  };
+  const statusStyle = s => STYLE[norm(s).replace(/[أإآ]/g, 'ا')] || ['#495057', '#f1f3f5', '📁'];
+  let deptCache = null;
+  const getDepartments = async () => deptCache || (deptCache = (await call('/department?skip=0&take=100')).data || []);
+
+  function postComment(ticketId, text, isPrivate, hideDriver) {
+    const fd = new FormData();
+    fd.append('comment', text);
+    fd.append('ticket_id', String(ticketId));
+    fd.append('is_private', isPrivate ? '1' : '0');
+    fd.append('is_driver_private', hideDriver ? '1' : '0');
+    fd.append('is_send_to_jenni', '0');
+    return call('/comments', { method: 'POST', form: fd });
+  }
+  const transferTicket = (ticketId, deptId) => call('/tickets/transfer/' + ticketId, {
+    method: 'PUT', json: { id: Number(ticketId), department_id: Number(deptId), reminder_time: null, comment: '' }
+  });
+  async function createTicket(p) {
+    const fd = new FormData();
+    fd.append('title', p.title);
+    fd.append('department_id', String(p.departmentId));
+    fd.append('description', p.description);
+    fd.append('order_id', String(p.orderId));
+    fd.append('is_private', '1');
+    fd.append('ticket_category_id', String(p.categoryId));
+    const j = await call('/tickets', { method: 'POST', form: fd });
+    return j.data && j.data[0];
+  }
+
+  const INPUT = 'width:100%;box-sizing:border-box;margin:3px 0;padding:7px;border:1px solid #ced4da;border-radius:7px;font:13px Tahoma,sans-serif;background:#fff;color:#111;direction:rtl';
+  const chip = (text, color, bg) => h('span', { style: 'display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:bold;color:' + color + ';background:' + bg }, text);
+  function check(label, on) {
+    const i = h('input', { type: 'checkbox' });
+    i.checked = on;
+    return { input: i, el: h('label', { style: 'margin-left:14px;cursor:pointer;font-size:12px' }, i, ' ' + label) };
+  }
+  function deptSelect(depts, selected) {
+    const s = h('select', { style: INPUT }, h('option', { value: '' }, '-- اختر القسم --'),
+      depts.map(d => h('option', { value: d.id }, norm(d.name))));
+    s.value = selected ? String(selected) : '';
+    return s;
+  }
+
+  function commentList(t) {
+    const all = t.comments || [], list = all.slice(-10);
+    const box = h('div', { style: 'max-height:200px;overflow:auto;margin:4px 0' });
+    if (!list.length) box.appendChild(h('div', { style: 'color:#868e96;font-size:12px' }, 'لا توجد تعليقات'));
+    list.forEach(c => {
+      const priv = !!(c.is_private || c.is_driver_private);
+      box.appendChild(h('div', { style: 'margin:4px 0;padding:6px 9px;border-radius:8px;border:1px ' + (priv ? 'dashed #f08c00;background:#fff9db' : 'solid #e9ecef;background:#f8f9fa') },
+        h('div', { style: 'color:#868e96;font-size:11px' }, (priv ? '🔒 خاص • ' : '') + norm(c.created_by) + ' • ' + norm(c.created_at)),
+        h('div', { style: 'white-space:pre-wrap;font-size:13px' }, String(c.comment || ''))));
+    });
     setTimeout(() => { box.scrollTop = box.scrollHeight; }, 0);
     return box;
   }
 
+  function ticketCard(t, ctx) {
+    const st = norm(t.ticket_status), [color, bg, icon] = statusStyle(st);
+    const isNew = st === 'جديد';
+    const ta = h('textarea', { rows: '2', placeholder: 'اكتب تعليقك على هذه التذكرة...', style: INPUT });
+    ta.value = ctx.drafts[t.id] || '';
+    ta.addEventListener('input', () => { ctx.drafts[t.id] = ta.value; });
+    const priv = check('🔒 تعليق خاص', true), hide = check('مخفي عن المندوب', false);
+    const dept = deptSelect(ctx.depts, ctx.centerDeptId);
+
+    // ينفّذ الخطوات بالترتيب ويبيّن ما تم إذا توقّف
+    async function steps(toCenter, onlyNew) {
+      const text = onlyNew ? '' : ta.value.trim();
+      if (!onlyNew && !toCenter && !text) throw new Error('اكتب التعليق أولاً');
+      if (toCenter && !dept.value) throw new Error('اختر القسم أولاً');
+      const done = [];
+      try {
+        if (text) {
+          await postComment(t.id, text, priv.input.checked, hide.input.checked);
+          done.push('التعليق'); ctx.drafts[t.id] = ''; ta.value = '';
+        }
+        if (toCenter && Number(dept.value) !== Number(t.current_department_id)) { await transferTicket(t.id, dept.value); done.push('التحويل'); }
+        if ((toCenter || onlyNew) && !isNew) { await setTicketNew(t.id); done.push('الحالة: جديد'); }
+      } catch (e) {
+        if (done.length) ctx.reload();
+        throw new Error(errText(e) + (done.length ? '\nتم قبل التوقف: ' + done.join('، ') : '\nلم يتغير شيء'));
+      }
+      toast('✅ #' + t.id + ' — ' + (done.join('، ') || 'لا يوجد ما يتغير'));
+      ctx.open[t.id] = true;
+      ctx.reload();
+    }
+
+    const d = h('details', { style: 'margin-top:8px;border:1px solid ' + color + '55;border-right:6px solid ' + color + ';border-radius:10px;background:#fff;overflow:hidden' },
+      h('summary', { style: 'cursor:pointer;padding:8px 10px;background:' + bg },
+        h('b', {}, 'تذكرة ' + ctx.index + ' من ' + ctx.total + '  •  #' + t.id + '  '),
+        chip(icon + ' ' + (st || 'غير معروف'), '#fff', color),
+        h('div', { style: 'margin-top:3px;font-weight:bold' }, norm(t.title) || norm(t.ticket_category_name)),
+        h('div', { style: 'color:#666;font-size:12px' }, norm(t.ticket_category_name) + ' • القسم: ' + (norm(t.current_department_name) || 'غير معروف') + ' • ' + norm(t.created_at))),
+      h('div', { style: 'padding:8px 10px' },
+        t.description ? h('div', { style: 'white-space:pre-wrap;background:#f8f9fa;border-radius:8px;padding:7px;font-size:13px' }, String(t.description)) : null,
+        h('div', { style: 'margin-top:8px;font-weight:bold;font-size:12px;color:#495057' }, '💬 التعليقات (' + (t.comments || []).length + ')'),
+        commentList(t),
+        ta, h('div', {}, priv.el, hide.el),
+        btn('💬 إرسال التعليق فقط', '#0ca678', () => steps(false, false)),
+        isNew ? null : btn('↩ إرجاع إلى جديد', '#e8590c', () => steps(false, true)),
+        h('div', { style: 'margin-top:8px;padding-top:6px;border-top:1px dashed #ced4da' },
+          h('div', { style: 'font-size:12px;color:#495057' }, 'تحويل للمركز وجعل التذكرة جديد (مع التعليق إن كتبته):'),
+          dept, btn('📨 تحويل للمركز + جديد', '#1971c2', () => steps(true, false)))));
+    d.open = ctx.open[t.id] !== undefined ? ctx.open[t.id] : (ctx.index === 1);
+    d.addEventListener('toggle', () => { ctx.open[t.id] = d.open; });
+    return d;
+  }
+
+  function newTicketForm(ctx, order, defaults, hasOpen) {
+    const dept = deptSelect(ctx.depts, ctx.centerDeptId);
+    const cat = h('select', { style: INPUT }, h('option', { value: URGENT_CAT }, 'توصيل عاجل'), h('option', { value: ISSUE_CAT }, 'مشكلة طلب'));
+    const title = h('input', { type: 'text', placeholder: 'عنوان التذكرة', style: INPUT });
+    title.value = defaults.title || '';
+    const desc = h('textarea', { rows: '3', placeholder: 'تفاصيل التذكرة...', style: INPUT });
+    desc.value = defaults.description || '';
+    return h('div', { style: 'margin-top:8px;padding:10px;border:2px dashed #0ca678;border-radius:10px;background:#f3fcf8' },
+      hasOpen ? h('div', { style: 'color:#d9480f;font-size:12px;margin-bottom:4px' }, '⚠️ توجد تذكرة مفتوحة على هذا الطلب. افتح تذكرة جديدة فقط إذا كان الموضوع مختلفاً.') : null,
+      'القسم', dept, 'النوع', cat, title, desc,
+      btn('✔ فتح التذكرة', '#0ca678', async () => {
+        if (!dept.value) throw new Error('اختر القسم أولاً');
+        if (!title.value.trim() || !desc.value.trim()) throw new Error('اكتب العنوان والتفاصيل');
+        const t = await createTicket({ orderId: order.id, departmentId: dept.value, categoryId: cat.value, title: title.value.trim(), description: desc.value.trim() });
+        toast('✅ تم فتح التذكرة' + (t && t.id ? ' #' + t.id : ''));
+        ctx.showForm = false;
+        ctx.reload();
+      }));
+  }
+
+  // opts: { defaults: {title, description}, extra: [عناصر تظهر في رأس اللوحة] }
+  function ticketsPanel(order, opts) {
+    opts = opts || {};
+    const root = h('div', { style: 'direction:rtl;text-align:right;font:13px Tahoma,sans-serif;color:#212529' });
+    const ctx = { open: {}, drafts: {}, showForm: false, depts: [], centerDeptId: null };
+    ['keydown', 'keyup', 'keypress'].forEach(n => root.addEventListener(n, e => e.stopPropagation()));
+    async function load() {
+      if (!root.firstChild) root.appendChild(h('div', { style: 'color:#868e96' }, '🎫 جارٍ فحص التذاكر...'));
+      try {
+        const [tickets, details, depts] = await Promise.all([
+          getTickets(order.id), getOrder(order.id).catch(() => null), getDepartments().catch(() => [])]);
+        const center = norm(details && details.center_name);
+        const found = depts.filter(d => norm(d.name) === (FOLLOWUP[center] || center));
+        ctx.depts = depts;
+        ctx.centerDeptId = found.length === 1 ? found[0].id : null;
+        draw(tickets, center);
+      } catch (e) {
+        root.textContent = '';
+        root.appendChild(h('div', { style: 'color:#c92a2a' }, '🎫 تعذر فحص التذاكر: ' + errText(e)));
+        root.appendChild(btn('إعادة المحاولة', '#1971c2', load));
+      }
+    }
+    function draw(tickets, center) {
+      const isOpen = t => OPEN.includes(norm(t.ticket_status));
+      const list = tickets.slice().sort((a, b) => (isOpen(b) - isOpen(a)) || (b.id - a.id));
+      const counts = {};
+      list.forEach(t => { const s = norm(t.ticket_status); counts[s] = (counts[s] || 0) + 1; });
+      root.textContent = '';
+      root.appendChild(h('div', { style: 'display:flex;flex-wrap:wrap;align-items:center;gap:6px' },
+        h('b', { style: 'font-size:14px' }, list.length ? '🎫 تذاكر الطلب: ' + list.length : '🎫 لا توجد تذاكر على هذا الطلب'),
+        Object.keys(counts).map(s => { const c = statusStyle(s); return chip(c[2] + ' ' + s + ': ' + counts[s], c[0], c[1]); })));
+      root.appendChild(h('div', { style: 'color:#868e96;font-size:12px;margin:3px 0' }, 'مركز الطلب: ' + (center || 'غير معروف')));
+      root.appendChild(h('div', {},
+        btn(ctx.showForm ? '✖ إلغاء التذكرة الجديدة' : '➕ تذكرة جديدة', '#0ca678', async () => { ctx.showForm = !ctx.showForm; draw(tickets, center); }),
+        btn('🔄 تحديث', '#868e96', load), (opts.extra || [])));
+      if (ctx.showForm) root.appendChild(newTicketForm(ctx, order, opts.defaults || {}, list.some(isOpen)));
+      list.forEach((t, i) => root.appendChild(ticketCard(t, Object.assign(Object.create(ctx), { index: i + 1, total: list.length, reload: load }))));
+    }
+    ctx.reload = load;
+    load();
+    return root;
+  }
+
   window.HXAPI = { API, OPEN, norm, token, call, searchOrder, getOrder, getTickets, setTicketNew, markProcessed,
-    hasProcessed: () => !!PROCESSED, driverName, h, toast, errText, btn, askReason, processedButton, commentsBox };
+    hasProcessed: () => !!PROCESSED, driverName, h, toast, errText, btn, askReason, processedButton, ticketsPanel };
   console.log('[HX] HXAPI جاهزة');
 })();
