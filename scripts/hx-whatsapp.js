@@ -1,11 +1,11 @@
-// @description زر عميل واتساب: يجهز رسالة الطلب والصورة في كروب العميل
+// @description واتساب: عميل واتساب بالتدقيق، وتوجيه للعميل/السائق من صفحة الطلب
 // @match https://admin.hi-express.co/*
 // @match https://web.whatsapp.com/*
 // @run-at document-idle
 /* HX_OK */
 (function () {
   'use strict';
-  console.log('[HX-WA] build 6');
+  console.log('[HX-WA] build 7');
 
   if (location.host === 'web.whatsapp.com') { hxWhatsApp(); return; }
 
@@ -263,6 +263,87 @@
     finally { sending = false; }
   }
 
+  // ===== صفحة الطلب: زر توجيه بجانب "العميل" و"السائق" (بدون صورة) =====
+  const PAGE_CODE = /^[A-Z]{2,3}\d{9,}$/;
+  function pageCode() {
+    let best = '', size = 0;
+    document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, span, div, a, button').forEach(e => {
+      if (e.children.length || e.closest('[role="dialog"], table')) return;
+      const t = clean(e.textContent);
+      if (!PAGE_CODE.test(t)) return;
+      const f = parseFloat(getComputedStyle(e).fontSize) || 1;
+      if (f > size) { best = t; size = f; }     // أكبر خط = عنوان صفحة الطلب
+    });
+    return best;
+  }
+
+  async function orderByCode(code) {
+    const j = await gmGetJson('https://api.hi-express.co/api/v2/order/list?skip=0&take=5&search=' + encodeURIComponent(code), findToken());
+    const hit = ((j && j.data) || []).find(x => x.order_identifier === code);
+    if (!hit) throw new Error('NOID');
+    const o = await fetchOrder(hit.id);
+    if (!o || o.order_identifier !== code) throw new Error('MISMATCH');
+    return o;
+  }
+
+  const ROLES = {
+    client: { label: 'العميل', text: '📨 توجيه للعميل', name: o => o.client_name, key: n => ck(n) },
+    driver: { label: 'السائق', text: '📨 توجيه للسائق', name: o => o.driver_name || o.last_driver_name, key: n => 'driver:' + ck(n) }
+  };
+
+  async function sendFromOrder(role) {
+    if (sending) return toast('جاري التجهيز...', false);
+    sending = true;
+    try {
+      const code = pageCode();
+      if (!code) return toast('لم أجد رقم الطلب', false);
+      const o = await orderByCode(code);
+      if (pageCode() !== code) throw new Error('تغيّر الطلب الظاهر، أعد الضغط');
+      const R = ROLES[role], name = waNorm(R.name(o));
+      if (!name) return toast('لا يوجد ' + R.label + ' لهذا الطلب', false);
+      const text = formatOrder(o);
+      try { GM_setClipboard(text); } catch (e) { log('النسخ:', e.message); }
+      const key = R.key(name), group = waMap()[key] || '';
+      GM_setValue(WA_JOB_KEY, { id: Date.now() + '-' + code, client: name, key, group, text, img: null, bgh: code, ts: Date.now() });
+      const alive = Date.now() - GM_getValue(WA_ALIVE_KEY, 0) < 6000;
+      if (alive) toast('نُسخ وأُرسل إلى تبويب واتساب، انتقل إليه ← ' + (group || name));
+      else toast('نُسخت المعلومات، لكن لا يوجد تبويب واتساب نشط.\nحدّث (F5) تبويب واتساب وسيُنفَّذ تلقائيًا', false);
+    } catch (e) { log(e); toast(errMsg(e), false); }
+    finally { sending = false; }
+  }
+
+  function forgetRole(role) {
+    const code = pageCode();
+    if (!code) return;
+    orderByCode(code).then(o => {
+      const name = waNorm(ROLES[role].name(o));
+      const m = GM_getValue(WA_MAP_KEY, {});
+      delete m[ROLES[role].key(name)];
+      GM_setValue(WA_MAP_KEY, m);
+      toast('تم نسيان كروب "' + name + '"');
+    }).catch(e => toast(errMsg(e), false));
+  }
+
+  function injectOrderPage() {
+    if (!pageCode()) return;
+    Object.keys(ROLES).forEach(role => {
+      if (document.querySelector('button[data-hx-go="' + role + '"]')) return;
+      const label = [...document.querySelectorAll('p, span, div, label, h6')].find(e =>
+        !e.children.length && !e.closest('[role="dialog"], table, nav') &&
+        clean(e.textContent).replace(/[:：]$/, '') === ROLES[role].label);
+      if (!label) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = ROLES[role].text;
+      b.title = 'كليك يمين: نسيان الكروب المحفوظ';
+      b.setAttribute('data-hx-go', role);
+      b.style.cssText = 'margin-inline-start:8px;padding:3px 10px;border:0;border-radius:6px;cursor:pointer;color:#fff;font:12px Tahoma,sans-serif;background:#e8590c';
+      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); sendFromOrder(role); });
+      b.addEventListener('contextmenu', e => { e.preventDefault(); forgetRole(role); });
+      label.appendChild(b);
+    });
+  }
+
   // نفس الشريط المشترك مع بقية السكربتات
   function getBar(dialog) {
     let bar = dialog.querySelector('[data-hx-bar]');
@@ -279,6 +360,7 @@
 
   function inject() {
     if (!document.body) return;
+    injectOrderPage();
     document.querySelectorAll('[role="dialog"]').forEach(dialog => {
       if (!dialog.textContent.includes('مراجعة الحالة')) return;
       const bar = getBar(dialog);
@@ -308,7 +390,7 @@
     const visible = el => !!(el && el.getClientRects().length);
     let busy = false, lastId = null;
 
-    setTimeout(() => toast('HX-WA build 6 ✓', true, 2500), 1500);
+    setTimeout(() => toast('HX-WA build 7 ✓', true, 2500), 1500);
     setInterval(() => GM_setValue(ALIVE, Date.now()), 2000);
     GM_setValue(ALIVE, Date.now());
 
@@ -516,7 +598,7 @@
           'font:14px sans-serif;max-width:420px;direction:rtl;box-shadow:0 6px 20px rgba(0,0,0,.35)';
         const h = document.createElement('div');
         h.style.cssText = 'font-weight:bold;margin-bottom:8px';
-        h.textContent = 'اختر كروب العميل: ' + client;
+        h.textContent = 'اختر الكروب لـ: ' + client;
         box.appendChild(h);
         const done = v => { box.remove(); resolve(v); };
         items.slice(0, 8).forEach(it => {
@@ -622,7 +704,7 @@
         const pick = await resolveGroup(job);
         group = pick.title;
         const m = GM_getValue(MAP_KEY, {});
-        m[job.client.toLowerCase()] = group;
+        m[job.key || job.client.toLowerCase()] = group;
         GM_setValue(MAP_KEY, m);
         verified = await openItem(pick, group);
       }
