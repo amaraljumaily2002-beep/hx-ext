@@ -17,7 +17,7 @@
 
   function topButtons() {
     return [...document.querySelectorAll('button')].filter(b =>
-      b.id !== BTN_ID && b.offsetParent !== null &&
+      b.id !== BTN_ID && b.offsetParent !== null && !b.hasAttribute('data-hx-go') &&
       KEYS.some(k => clean(b.textContent).includes(k)));
   }
 
