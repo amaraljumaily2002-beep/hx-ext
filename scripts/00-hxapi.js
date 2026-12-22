@@ -15,7 +15,7 @@
   // تُملأ بعد تسجيل الطلب الحقيقي بـ Alt+Shift+R. الصيغة:
   //   { method: 'PUT', path: '/order/{id}/xxx', json: { note: '{reason}' } }   أو  form: { ... }
   // العناصر البديلة: {id} رقم الطلب في النظام، {reason} نص السبب.
-  const PROCESSED = null;
+  const PROCESSED = { method: 'PUT', path: '/order-action/handled/{id}', json: { note: '{reason}' } };
 
   const norm = s => (s == null ? '' : String(s)).replace(/\s+/g, ' ').trim();
 
