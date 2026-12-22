@@ -30,7 +30,8 @@
 
   // =============== جزء 2: على واتساب ويب ===============
   const API = 'https://api.hi-express.co/api/v2';
-  const ORDER_RE = /\b(?:BXO-?\d{9,15}|BGH\d{9,16})\b/gi;
+  // حرفان أو ثلاثة ثم أرقام (BGH, BXO-, NJF, KRP, KRG...) أو # ثم رقم
+  const ORDER_RE = /(?<![A-Z0-9_])[A-Z]{2,3}-?\d{6,16}(?![A-Z0-9])|#\s?\d{4,16}(?!\d)/gi;
   const OPEN_TICKET = ['جديد', 'جاري المعالجة'];
   function api(path, opts) {
     opts = opts || {};
@@ -52,7 +53,16 @@
       });
     });
   }
-  const searchOrder = async (t) => { const j = await api('/order/list?skip=0&take=5&search=' + encodeURIComponent(t)); return j.data && j.data[0]; };
+  // نُرجع الطلبات المطابقة تماماً فقط، حتى لا يظهر طلب شخص آخر
+  async function findOrders(code) {
+    const c = code.replace(/^#\s?/, '').toUpperCase();
+    const j = await api('/order/list?skip=0&take=10&search=' + encodeURIComponent(c));
+    return (j.data || []).filter(function (o) {
+      return [o.id, o.order_identifier, o.client_identifier, o.airwaybill_number].some(function (v) {
+        return v != null && String(v).toUpperCase() === c;
+      });
+    });
+  }
   const getTickets = async (id) => { const j = await api('/tickets/order/' + id); return j.data || []; };
   const getDetails = async (id) => { const j = await api('/order/' + id); return j.data && j.data[0]; };
 
@@ -75,11 +85,26 @@
     run(card.querySelector('#hx-body'), ids, msgText);
   }
 
-  async function run(body, ids, msgText) {
+  async function run(body, ids, msgText, chosen) {
     try {
-      let order = null;
-      for (const id of ids) { order = await searchOrder(id); if (order) break; }
-      if (!order) { body.textContent = '⚠️ لم أجد الطلب في النظام'; return; }
+      let order = chosen || null;
+      if (!order) {
+        let found = [];
+        for (const id of ids) { found = await findOrders(id); if (found.length) break; }
+        if (!found.length) { body.textContent = '⚠️ لم أجد طلباً مطابقاً لهذا الرقم'; return; }
+        if (found.length > 1) {
+          body.textContent = '⚠️ أكثر من طلب بنفس الرقم، اختر الصحيح:';
+          found.forEach(function (o) {
+            const b = el('<button type="button" style="display:block;width:100%;margin:5px 0;padding:8px;text-align:right;border:1px solid #adb5bd;border-radius:8px;background:#f8f9fa;color:#111;cursor:pointer">' +
+              esc(o.order_identifier) + ' • ' + esc(o.client_name) + '<br>' + esc(o.customer_name) + ' • ' + esc(o.last_status_type) + '</button>');
+            b.onclick = function () { body.textContent = 'جارٍ التحميل...'; run(body, ids, msgText, o); };
+            body.appendChild(b);
+          });
+          return;
+        }
+        order = found[0];
+      }
+      body.textContent = '';
 
       const status = (order.last_status_type || '').trim();
       const results = await Promise.all([
