@@ -135,24 +135,28 @@
     };
   }
 
-  // ===== الزر بجانب حالة الطلب =====
+  // ===== الزر ضمن أزرار الأعلى (بجانب "تغيير الحالة") =====
+  function getToolbarBtn() {
+    return [...document.querySelectorAll('button')].find(e => clean(e.textContent) === 'تغيير الحالة' && !e.closest('[role="dialog"]'));
+  }
   function inject() {
     const existing = document.getElementById(BTN_ID);
     const onOrder = location.pathname.startsWith('/orders/');
     const orderEl = onOrder ? getOrderEl() : null;
     if (!orderEl) { if (existing) existing.remove(); return; }
 
-    const anchor = getStatusEl(orderEl) || orderEl;
-    if (existing && existing.previousElementSibling === anchor) return;
+    const tool = getToolbarBtn();
+    if (existing && (tool ? existing.nextElementSibling === tool : existing.previousElementSibling === orderEl)) return;
     if (existing) existing.remove();
 
     const btn = document.createElement('button');
     btn.id = BTN_ID;
     btn.type = 'button';
     btn.textContent = '📝 رفع مخالفة وكيل';
-    btn.style.cssText = 'background:#0d9488;color:#fff;border:0;border-radius:4px;padding:3px 10px;font:inherit;font-size:12px;font-weight:500;cursor:pointer;margin:0 8px;vertical-align:middle;';
+    btn.style.cssText = 'background:transparent;color:#0d9488;border:1px solid #0d9488;border-radius:4px;padding:5px 12px;font:inherit;font-size:13px;font-weight:600;line-height:1.75;white-space:nowrap;cursor:pointer;margin:0 4px;vertical-align:middle;';
     btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openModal(); });
-    anchor.insertAdjacentElement('afterend', btn);
+    if (tool) tool.insertAdjacentElement('beforebegin', btn);
+    else orderEl.insertAdjacentElement('afterend', btn);
   }
 
   new MutationObserver(inject).observe(document.documentElement, { childList: true, subtree: true });

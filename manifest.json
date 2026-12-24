@@ -126,6 +126,28 @@
                                             ],
                                 "js":  [
                                            "core/shim.main.js",
+                                           "scripts/hx-my-replies.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.main.js",
+                                           "scripts/hx-order-cards.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.main.js",
                                            "scripts/hx-paste-image.js"
                                        ],
                                 "run_at":  "document_idle",
@@ -142,6 +164,17 @@
                                        ],
                                 "run_at":  "document_idle",
                                 "world":  "MAIN"
+                            },
+                            {
+                                "matches":  [
+                                                "https://admin.hi-express.co/*"
+                                            ],
+                                "js":  [
+                                           "core/shim.js",
+                                           "scripts/hx-ticket-bar.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "world":  "ISOLATED"
                             },
                             {
                                 "matches":  [

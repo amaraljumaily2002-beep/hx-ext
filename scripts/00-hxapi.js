@@ -156,7 +156,7 @@
   }
 
   // مربع كتابة السبب (يوقف اختصارات الموقع أثناء الكتابة)
-  function askReason(title) {
+  function askReason(title, anchor) {
     return new Promise(resolve => {
       const ta = h('textarea', { rows: '4', placeholder: 'اكتب السبب هنا...', style: 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #bbb;border-radius:6px;font:14px Tahoma,sans-serif;direction:rtl;resize:vertical' });
       const msg = h('div', { style: 'color:#c92a2a;font-size:12px;min-height:16px;margin-top:2px' });
@@ -172,24 +172,25 @@
       ['keydown', 'keyup', 'keypress'].forEach(t => ov.addEventListener(t, e => { if (t === 'keydown' && e.key === 'Escape') close(null); e.stopPropagation(); }));
       ov.addEventListener('mousedown', e => { if (e.target === ov) close(null); });
       // داخل نافذة الموقع إن وُجدت، حتى لا تسحب النافذة المؤشر من مربع الكتابة
-      const dlg = document.querySelector('[role="dialog"]');
-      ((dlg && dlg.closest('[role="presentation"]')) || document.body).appendChild(ov);
+      // فقط إذا كان الزر نفسه داخل نافذة؛ وإلا على الصفحة (حتى لا يختفي المربع داخل نافذة مخفية)
+      ((anchor && anchor.closest('[role="presentation"]')) || document.body).appendChild(ov);
       setTimeout(() => ta.focus(), 50);
     });
   }
 
   // زر "تمت المعالجة": يسأل عن السبب ثم ينفّذ
   function processedButton(getOrder, onDone) {
-    return btn('✅ تمت المعالجة', '#2f9e44', async () => {
+    const self = btn('✅ تمت المعالجة', '#2f9e44', async () => {
       if (!PROCESSED) throw new Error('NOACTION');
       const o = await getOrder();
       if (!o) throw new Error('لم أجد الطلب');
-      const reason = await askReason('تمت المعالجة — سبب المعالجة');
+      const reason = await askReason('تمت المعالجة — سبب المعالجة', self);
       if (!reason) return;
       await markProcessed(o.id, reason);
       toast('✅ تمت المعالجة');
       if (onDone) onDone();
     });
+    return self;
   }
 
   // ===== لوحة التذاكر المشتركة (التدقيق + فحص الطلب بواتساب) =====

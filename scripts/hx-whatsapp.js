@@ -5,7 +5,7 @@
 /* HX_OK */
 (function () {
   'use strict';
-  console.log('[HX-WA] build 8');
+  console.log('[HX-WA] build 11');
 
   if (location.host === 'web.whatsapp.com') { hxWhatsApp(); return; }
 
@@ -266,10 +266,11 @@
 
   // ===== صفحة الطلب: زر توجيه بجانب "العميل" و"السائق" (بدون صورة) =====
   const PAGE_CODE = /^[A-Z]{2,3}\d{9,}$/;
+  const IN_TABLE = '[role="dialog"], [role="grid"], [role="table"], [role="row"], [role="columnheader"], table, nav';
   function pageCode() {
     let best = '', size = 0;
     document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, span, div, a, button').forEach(e => {
-      if (e.children.length || e.closest('[role="dialog"], table')) return;
+      if (e.children.length || e.closest(IN_TABLE)) return;
       const t = clean(e.textContent);
       if (!PAGE_CODE.test(t)) return;
       const f = parseFloat(getComputedStyle(e).fontSize) || 1;
@@ -326,23 +327,72 @@
     }).catch(e => toast(errMsg(e), false));
   }
 
+  function goButton(role) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = ROLES[role].text;
+    b.title = 'كليك يمين: نسيان الكروب المحفوظ';
+    b.setAttribute('data-hx-go', role);
+    b.style.cssText = 'margin-inline-start:8px;padding:5px 10px;border:0;border-radius:6px;cursor:pointer;color:#fff;font:12px Tahoma,sans-serif;background:#e8590c';
+    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); sendFromOrder(role); });
+    b.addEventListener('contextmenu', e => { e.preventDefault(); forgetRole(role); });
+    return b;
+  }
+
+  const bare = s => waNorm(s || '').replace(/[ـ:：]/g, '').replace(/\s+/g, ' ').trim();
+  const nameCache = {};     // رقم الطلب -> الطلب (لمعرفة اسمي العميل والسائق)
+
+  // العنصر الذي يعرض الاسم وبقربه رقم هاتف
+  function nameElement(name) {
+    const want = bare(name);
+    if (!want) return null;
+    return [...document.querySelectorAll('a, p, span, div, h5, h6')].find(e => {
+      if (e.children.length || e.closest(IN_TABLE) || bare(e.textContent) !== want) return false;
+      for (let p = e.parentElement, i = 0; p && i < 3; p = p.parentElement, i++)
+        if (/07\d{9}/.test(p.textContent)) return true;
+      return false;
+    });
+  }
+
+  function injectTicketPage() {
+    const code = pageCode();
+    document.querySelectorAll('button[data-hx-go]').forEach(b => { if (b.dataset.hxCode !== code) b.remove(); });
+    if (!code) return;
+    const o = nameCache[code];
+    if (o === undefined) {
+      nameCache[code] = null;
+      orderByCode(code).then(r => { nameCache[code] = r; inject(); })
+        .catch(e => { log(e); nameCache[code] = false; inject(); });
+      return;
+    }
+    if (o === null) return;       // الجلب جارٍ
+    const fallback = { client: 'العميل', driver: 'تفاصيل الشحنة والسائق' };
+    Object.keys(ROLES).forEach(role => {
+      if (document.querySelector('button[data-hx-go="' + role + '"]')) return;
+      const b = goButton(role);
+      b.dataset.hxCode = code;
+      const el = o && nameElement(ROLES[role].name(o));
+      if (el) { el.insertAdjacentElement('afterend', b); return; }
+      const label = [...document.querySelectorAll('p, span, div, label, h5, h6')].find(e =>
+        !e.children.length && !e.closest(IN_TABLE) && bare(e.textContent) === fallback[role]);
+      if (label) label.appendChild(b);
+    });
+  }
+
   function injectOrderPage() {
+    if (/^\/status-audit/.test(location.pathname)) {       // صفحة الجدول: لا أزرار
+      document.querySelectorAll('button[data-hx-go]').forEach(b => b.remove());
+      return;
+    }
+    // صفحة التذكرة: كل زر يم اسم صاحبه
+    if (/^\/tickets\/\d+/.test(location.pathname)) { injectTicketPage(); return; }
     if (!pageCode()) return;
     Object.keys(ROLES).forEach(role => {
       if (document.querySelector('button[data-hx-go="' + role + '"]')) return;
       const label = [...document.querySelectorAll('p, span, div, label, h6')].find(e =>
-        !e.children.length && !e.closest('[role="dialog"], table, nav') &&
+        !e.children.length && !e.closest(IN_TABLE) &&
         clean(e.textContent).replace(/[:：]$/, '') === ROLES[role].label);
-      if (!label) return;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = ROLES[role].text;
-      b.title = 'كليك يمين: نسيان الكروب المحفوظ';
-      b.setAttribute('data-hx-go', role);
-      b.style.cssText = 'margin-inline-start:8px;padding:3px 10px;border:0;border-radius:6px;cursor:pointer;color:#fff;font:12px Tahoma,sans-serif;background:#e8590c';
-      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); sendFromOrder(role); });
-      b.addEventListener('contextmenu', e => { e.preventDefault(); forgetRole(role); });
-      label.appendChild(b);
+      if (label) label.appendChild(goButton(role));
     });
   }
 
@@ -392,7 +442,7 @@
     const visible = el => !!(el && el.getClientRects().length);
     let busy = false, lastId = null;
 
-    setTimeout(() => toast('HX-WA build 8 ✓', true, 2500), 1500);
+    setTimeout(() => toast('HX-WA build 11 ✓', true, 2500), 1500);
     setInterval(() => GM_setValue(ALIVE, Date.now()), 2000);
     GM_setValue(ALIVE, Date.now());
 
@@ -510,6 +560,9 @@
     const MSG_HDR = new Set(['رسائل', 'الرسائل', 'messages']);
     const ROW_SEL = '[role="listitem"], [role="row"], [role="gridcell"], [data-testid="cell-frame-container"]';
 
+    // نصوص حالة البحث في واتساب ليست أسماء محادثات
+    const STATUS_TEXT = /^(جار[\u064B-\u065F]?\s*البحث|جاري\s+البحث|لم يتم العثور|لا توجد نتائج|searching|looking for|no (chats|results))/i;
+
     // نتائج القائمة الجانبية: عنصر واحد لكل صف (العنوان فقط)، مع معرفة القسم: دردشة أو رسالة
     function resultItems() {
       const root = document.querySelector('#side') || document.body;
@@ -536,7 +589,7 @@
         while (el.parentElement && el.parentElement.tagName === 'SPAN') el = el.parentElement;
         const t = norm(el.getAttribute('title') || el.textContent);
         const k = t.toLowerCase();
-        if (!t || t.length > 120 || JUNK.has(k) || MSG_HDR.has(k) || CHAT_HDR.has(k)) return;
+        if (!t || t.length > 120 || JUNK.has(k) || STATUS_TEXT.test(t) || MSG_HDR.has(k) || CHAT_HDR.has(k)) return;
         const row = el.closest(ROW_SEL) || el;
         if (rows.has(row)) return;          // أول نص في الصف هو اسم المحادثة
         rows.add(row);
@@ -574,11 +627,9 @@
 
     async function openItem(it, name) {
       click(it.row || it.el);
-      const ok = await waitFor(() => chatOpenWith(name), 6000);
-      if (ok) return true;
-      console.log('[HX-WA] تعذر التحقق من ترويسة المحادثة للاسم:', name);
-      if (!composer()) throw new Error('لم تُفتح المجموعة الصحيحة');
-      return false;
+      if (await waitFor(() => chatOpenWith(name), 6000)) return true;
+      // لا نلصق أي شيء إذا لم نتأكد من المحادثة
+      throw new Error('لم أتأكد من فتح "' + name + '"، لذلك لم ألصق شيئًا. افتحها يدويًا');
     }
 
     // فتح كروب محفوظ مسبقًا: نبحث بكلماته (بدون الرموز) ثم نطابق الاسم بلا حساسية للرموز
@@ -597,13 +648,13 @@
         const box = document.createElement('div');
         box.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:999999;' +
           'background:#fff;color:#111;border:2px solid #1ea952;border-radius:10px;padding:12px 14px;' +
-          'font:14px sans-serif;max-width:420px;direction:rtl;box-shadow:0 6px 20px rgba(0,0,0,.35)';
+          'font:14px sans-serif;max-width:420px;max-height:75vh;overflow-y:auto;direction:rtl;box-shadow:0 6px 20px rgba(0,0,0,.35)';
         const h = document.createElement('div');
         h.style.cssText = 'font-weight:bold;margin-bottom:8px';
         h.textContent = 'اختر الكروب لـ: ' + client;
         box.appendChild(h);
         const done = v => { box.remove(); resolve(v); };
-        items.slice(0, 8).forEach(it => {
+        items.forEach(it => {
           const b = document.createElement('button');
           b.textContent = it.title;
           b.style.cssText = 'display:block;width:100%;margin:4px 0;padding:7px 10px;border:1px solid #ccc;' +
@@ -661,54 +712,58 @@
       return out.slice(0, 5);
     }
 
-    // يختار الكروب من نتائج البحث: وحيد → مباشرة، وإلا الأعلى تطابقًا، وإلا قائمة اختيار
-    async function decide(items, client, toks, isFull) {
-      const chats = items.filter(x => x.section === 'chat');
-      if (!chats.length) return null;
-      const scored = chats.map(x => ({ x, c: coverage(x.title, toks) })).sort((a, b) => b.c - a.c);
-      if (chats.length === 1 && (isFull || scored[0].c >= 0.5)) return { item: chats[0] };
-      const full = scored.filter(s => s.c === 1);
-      if (full.length === 1) return { item: full[0].x };
-      const list = (full.length ? full : scored.filter(s => s.c >= 0.34)).slice(0, 8).map(s => s.x);
-      if (!list.length) return null;
-      const picked = await choose(list, client);
-      return picked ? { item: picked } : { cancel: true };
-    }
-
+    // يجمع نتائج كل صيغ البحث: تطابق كامل وحيد → مباشرة، وإلا تُعرض كل الكروبات (الأقرب أولاً)
     async function resolveGroup(job) {
       const sb = await getSearchBox();
       const toks = tokens(job.client);
-      const queries = buildQueries(job.client);
-      for (let i = 0; i < queries.length; i++) {
-        const items = await searchAndSettle(sb, queries[i]);
-        const r = await decide(items, job.client, toks, i === 0);
-        if (r && r.cancel) throw new Error('لم يُحدَّد كروب');
-        if (r) return r.item;
+      const found = new Map();
+      const collect = async q => {
+        (await searchAndSettle(sb, q)).filter(x => x.section === 'chat')
+          .forEach(x => { if (!found.has(keyOf(x.title))) found.set(keyOf(x.title), x); });
+      };
+      const exact = () => [...found.values()].filter(x => coverage(x.title, toks) === 1);
+      for (const q of buildQueries(job.client)) {
+        await collect(q);
+        if (exact().length) break;
       }
       // لم نجد شيئًا: نسأل المستخدم عن كلمة بحث أخرى
-      const term = await askQuery(job.client);
-      if (!term) throw new Error('لم يُحدَّد كروب');
-      const items = await searchAndSettle(sb, term);
-      const chats = items.filter(x => x.section === 'chat');
-      if (!chats.length) throw new Error('لا توجد نتائج للبحث عن "' + term + '"');
-      const picked = chats.length === 1 ? chats[0] : await choose(chats, job.client);
+      if (!found.size) {
+        const term = await askQuery(job.client);
+        if (!term) throw new Error('لم يُحدَّد كروب');
+        await collect(term);
+        if (!found.size) throw new Error('لا توجد نتائج للبحث عن "' + term + '"');
+      }
+      const full = exact();
+      if (full.length === 1) return full[0];
+      const list = [...found.values()].sort((a, b) => coverage(b.title, toks) - coverage(a.title, toks));
+      const picked = await choose(list, job.client);
       if (!picked) throw new Error('لم يُحدَّد كروب');
       return picked;
     }
 
     async function run(job) {
-      toast('جاري تجهيز: ' + (job.group || job.client));
-      let group, verified;
-      if (job.group) {
-        group = job.group;
-        verified = await openChat(group);
+      toast('جاري تجهيز: ' + (job.group && !/البحث|search/i.test(job.group) ? job.group : job.client));
+      let group;
+      const mapKey = job.key || job.client.toLowerCase();
+      // اسم محفوظ بالخطأ من نص "جار البحث": يُمسح ويُعاد الاختيار
+      const saved = job.group && !STATUS_TEXT.test(job.group) ? job.group : '';
+      if (job.group && !saved) {
+        const m = GM_getValue(MAP_KEY, {});
+        delete m[mapKey];
+        GM_setValue(MAP_KEY, m);
+      }
+      if (saved) {
+        group = saved;
+        await openChat(group);
       } else {
         const pick = await resolveGroup(job);
         group = pick.title;
+        // النتيجة المختارة قد تكون من بحث سابق ولم تعد ظاهرة: نبحث عنها باسمها
+        if (pick.row && pick.row.isConnected) await openItem(pick, group);
+        else await openChat(group);
         const m = GM_getValue(MAP_KEY, {});
-        m[job.key || job.client.toLowerCase()] = group;
+        m[mapKey] = group;   // يُحفظ فقط بعد التأكد من فتح الكروب
         GM_setValue(MAP_KEY, m);
-        verified = await openItem(pick, group);
       }
       const c = await waitFor(composer, 10000);
       if (!c) throw new Error('لم أجد خانة الكتابة');
@@ -729,8 +784,7 @@
         if (!c.textContent.trim()) { c.focus(); document.execCommand('insertText', false, job.text); }
         c.focus();
       }
-      if (verified) toast('✅ ' + job.bgh + ' جاهز. اضغط Enter للإرسال');
-      else toast('⚠️ ' + job.bgh + ' جاهز، لكن تأكد أن المحادثة هي: ' + group + '\nثم اضغط Enter', false, 12000);
+      toast('✅ ' + job.bgh + ' جاهز. اضغط Enter للإرسال');
     }
 
 
