@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const BAR_ID = 'hx-ticket-bar';
-  const CODE_RE = /^[A-Z]{2,3}\d{9,}$/;
+  const CODE_RE = /^[A-Z]{2,3}\d{9,}(-[A-Z]{1,3})?$/;
 
   // رقم الطلب الظاهر بصفحة التذكرة
   function pageCode() {

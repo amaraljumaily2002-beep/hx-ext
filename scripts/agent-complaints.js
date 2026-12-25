@@ -31,7 +31,7 @@
       .filter(e => e.children.length === 0 && e.offsetParent !== null);
   }
   function getOrderEl() {
-    const re = /^[A-Za-z]{2,4}-?\d{9,}$/;
+    const re = /^[A-Za-z]{2,4}-?\d{9,}(-[A-Za-z]{1,3})?$/;
     let best = null, size = 0;
     leafEls().forEach(e => {
       const t = clean(e.textContent);

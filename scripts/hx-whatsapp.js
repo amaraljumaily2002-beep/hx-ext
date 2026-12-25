@@ -5,7 +5,7 @@
 /* HX_OK */
 (function () {
   'use strict';
-  console.log('[HX-WA] build 11');
+  console.log('[HX-WA] build 13');
 
   if (location.host === 'web.whatsapp.com') { hxWhatsApp(); return; }
 
@@ -265,7 +265,7 @@
   }
 
   // ===== صفحة الطلب: زر توجيه بجانب "العميل" و"السائق" (بدون صورة) =====
-  const PAGE_CODE = /^[A-Z]{2,3}\d{9,}$/;
+  const PAGE_CODE = /^[A-Z]{2,3}\d{9,}(-[A-Z]{1,3})?$/;
   const IN_TABLE = '[role="dialog"], [role="grid"], [role="table"], [role="row"], [role="columnheader"], table, nav';
   function pageCode() {
     let best = '', size = 0;
@@ -349,7 +349,7 @@
     return [...document.querySelectorAll('a, p, span, div, h5, h6')].find(e => {
       if (e.children.length || e.closest(IN_TABLE) || bare(e.textContent) !== want) return false;
       for (let p = e.parentElement, i = 0; p && i < 3; p = p.parentElement, i++)
-        if (/07\d{9}/.test(p.textContent)) return true;
+        if (/07\d{8,9}/.test(p.textContent)) return true;
       return false;
     });
   }
@@ -374,7 +374,8 @@
       const el = o && nameElement(ROLES[role].name(o));
       if (el) { el.insertAdjacentElement('afterend', b); return; }
       const label = [...document.querySelectorAll('p, span, div, label, h5, h6')].find(e =>
-        !e.children.length && !e.closest(IN_TABLE) && bare(e.textContent) === fallback[role]);
+        !e.closest(IN_TABLE) &&
+        bare([...e.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join(' ')) === fallback[role]);
       if (label) label.appendChild(b);
     });
   }
@@ -442,7 +443,7 @@
     const visible = el => !!(el && el.getClientRects().length);
     let busy = false, lastId = null;
 
-    setTimeout(() => toast('HX-WA build 11 ✓', true, 2500), 1500);
+    setTimeout(() => toast('HX-WA build 13 ✓', true, 2500), 1500);
     setInterval(() => GM_setValue(ALIVE, Date.now()), 2000);
     GM_setValue(ALIVE, Date.now());
 
